@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private Galerie – The Hamster Project</title>
+  <style>
+    body {
+      max-width: 1000px;
+      margin: 60px auto;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      color: #333;
+      background: #f7f5f0;
+    }
+    h1 { font-weight: normal; }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 30px;
+    }
+    .gallery img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      border-radius: 5px;
+    }
+    #message { margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <h1>The Hamster Project</h1>
+  <h2>Private Galerie</h2>
+  <p>Ein kleines Archiv tierischer Aktivitäten.</p>
+
+  <div id="message">Galerie wird geladen …</div>
+  <div id="gallery" class="gallery"></div>
+
+  <script>
+    const SUPABASE_URL = "https://sibvspvhvbprdmyqmeye.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_VVces2H4tSwdWMeqVc1ccA_ACFF7Qzu";
+
+    const token = new URLSearchParams(location.search).get("token");
+
+    async function loadGallery() {
+      const message = document.getElementById("message");
+
+      if (!token) {
+        message.textContent = "Kein gültiger Freigabelink vorhanden.";
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${SUPABASE_URL}/functions/v1/hamster-gallery?token=${encodeURIComponent(token)}`,
+          { headers: { apikey: SUPABASE_KEY } }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          message.textContent = result.error || "Der Freigabelink ist ungültig oder abgelaufen.";
+          return;
+        }
+
+        const gallery = document.getElementById("gallery");
+        gallery.innerHTML = "";
+
+        if (!result.photos || result.photos.length === 0) {
+          message.textContent = "Noch keine Fotos vorhanden.";
+          return;
+        }
+
+        message.textContent = `${result.photos.length} Fotos im privaten Archiv`;
+
+        result.photos.forEach(photo => {
+          const img = document.createElement("img");
+          img.src = photo.url;
+          img.alt = "Hamsterfoto";
+          img.loading = "lazy";
+          gallery.appendChild(img);
+        });
+      } catch (error) {
+        message.textContent = "Die Galerie konnte gerade nicht geladen werden.";
+      }
+    }
+
+    loadGallery();
+  </script>
+</body>
+</html>
